@@ -1,5 +1,8 @@
 package com.dongyaowei.cardlibrary.model
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 enum class Rarity(val id: Int, val displayName: String, val maxTotal: Int) {
     COMMON(0, "普通", 692580),
     RARE(1, "稀有", 148366),
@@ -12,6 +15,7 @@ enum class Rarity(val id: Int, val displayName: String, val maxTotal: Int) {
     }
 }
 
+@Serializable
 data class PlayerProfile(
     val name: String,
     val tag: String,
@@ -19,12 +23,14 @@ data class PlayerProfile(
     val clanName: String,
 )
 
+@Serializable
 data class RaritySummary(
     val rarity: Rarity,
     val missingToMax: Int,
     val progress: Double,
 )
 
+@Serializable
 data class ReportCard(
     val href: String,
     val name: String,
@@ -39,6 +45,7 @@ data class ReportCard(
     val maxGold: Int,
 )
 
+@Serializable
 data class PlayerReport(
     val profile: PlayerProfile,
     val cards: List<ReportCard>,
