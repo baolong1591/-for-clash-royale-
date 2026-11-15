@@ -1,0 +1,7 @@
+[
+  {"href":"/card/arrows","name":"Arrows","level":16,"rarityId":0,"current":0,"nextRequired":0},
+  {"href":"/card/musketeer","name":"Musketeer","level":10,"rarityId":1,"current":3354,"nextRequired":300},
+  {"href":"/card/baby-dragon","name":"Baby Dragon","level":10,"rarityId":2,"current":646,"nextRequired":30},
+  {"href":"/card/mother-witch","name":"Mother Witch","level":10,"rarityId":3,"current":55,"nextRequired":4},
+  {"href":"/card/goblinstein","name":"Goblinstein","level":15,"rarityId":4,"current":10,"nextRequired":15}
+]
