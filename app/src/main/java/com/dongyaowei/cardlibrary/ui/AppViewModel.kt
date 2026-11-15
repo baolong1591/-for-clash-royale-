@@ -3,6 +3,7 @@ package com.dongyaowei.cardlibrary.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.dongyaowei.cardlibrary.data.ReportRepository
+import com.dongyaowei.cardlibrary.data.SavedAccount
 import com.dongyaowei.cardlibrary.domain.CardTag
 import com.dongyaowei.cardlibrary.model.PlayerReport
 import com.dongyaowei.cardlibrary.scrape.CollectionEvent
@@ -10,8 +11,10 @@ import com.dongyaowei.cardlibrary.scrape.ScrapeStage
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 sealed interface AppUiState {
@@ -23,11 +26,15 @@ sealed interface AppUiState {
         val needsVerification: Boolean = false,
     ) : AppUiState
 
-    data class Result(val report: PlayerReport) : AppUiState
+    data class Result(
+        val report: PlayerReport,
+        val isCached: Boolean = false,
+    ) : AppUiState
 
     data class Error(
         val message: String,
         val canUseCache: Boolean = true,
+        val returnReport: PlayerReport? = null,
     ) : AppUiState
 }
 
@@ -37,8 +44,16 @@ class AppViewModel @Inject constructor(
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<AppUiState>(AppUiState.Input())
     val uiState: StateFlow<AppUiState> = _uiState.asStateFlow()
+    val savedAccounts: StateFlow<List<SavedAccount>> =
+        repository.observeSavedAccounts().stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            emptyList(),
+        )
+    private var fallbackReport: PlayerReport? = null
 
     fun query(rawTag: String) {
+        fallbackReport = null
         CardTag.validate(rawTag)
             .onSuccess { normalized ->
                 _uiState.value = AppUiState.Collecting(
@@ -62,7 +77,10 @@ class AppViewModel @Inject constructor(
             }
 
             is CollectionEvent.Failed -> {
-                _uiState.value = AppUiState.Error(event.message)
+                _uiState.value = AppUiState.Error(
+                    message = event.message,
+                    returnReport = fallbackReport,
+                )
             }
 
             is CollectionEvent.Complete -> {
@@ -75,10 +93,12 @@ class AppViewModel @Inject constructor(
                             upgradesRaw = event.upgrades,
                         )
                     }.onSuccess { report ->
-                        _uiState.value = AppUiState.Result(report)
+                        fallbackReport = null
+                        _uiState.value = AppUiState.Result(report, isCached = false)
                     }.onFailure { error ->
                         _uiState.value = AppUiState.Error(
                             message = error.message ?: "页面数据解析失败",
+                            returnReport = fallbackReport,
                         )
                     }
                 }
@@ -86,23 +106,39 @@ class AppViewModel @Inject constructor(
         }
     }
 
-    fun loadCached() {
+    fun openSaved(tag: String) {
         viewModelScope.launch {
-            runCatching { repository.latest() }
+            runCatching { repository.getReport(tag) }
                 .onSuccess { report ->
                     _uiState.value = if (report == null) {
-                        AppUiState.Input("还没有保存过查询结果")
+                        AppUiState.Input("没有找到该账号的保存记录")
                     } else {
-                        AppUiState.Result(report)
+                        AppUiState.Result(report, isCached = true)
                     }
                 }
                 .onFailure {
-                    _uiState.value = AppUiState.Input("缓存读取失败")
+                    _uiState.value = AppUiState.Input("账号记录读取失败")
                 }
         }
     }
 
+    fun updateTag(tag: String) {
+        fallbackReport = (_uiState.value as? AppUiState.Result)?.report
+        CardTag.validate(tag).onSuccess { normalized ->
+            _uiState.value = AppUiState.Collecting(
+                tag = normalized.removePrefix("#"),
+                stage = ScrapeStage.SUMMARY,
+            )
+        }
+    }
+
+    fun returnToReport(report: PlayerReport) {
+        fallbackReport = null
+        _uiState.value = AppUiState.Result(report, isCached = true)
+    }
+
     fun reset() {
+        fallbackReport = null
         _uiState.value = AppUiState.Input()
     }
 }

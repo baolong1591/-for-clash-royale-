@@ -8,7 +8,15 @@ import com.dongyaowei.cardlibrary.model.ReportCard
 import com.dongyaowei.cardlibrary.scrape.PageParser
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
+
+data class SavedAccount(
+    val tag: String,
+    val name: String,
+    val queriedAtMillis: Long,
+)
 
 @Singleton
 class ReportRepository @Inject constructor(
@@ -79,14 +87,29 @@ class ReportRepository @Inject constructor(
         dao.upsert(
             ReportCacheEntity(
                 playerTag = report.profile.tag,
+                playerName = report.profile.name,
                 payload = json.encodeToString(PlayerReport.serializer(), report),
                 queriedAtMillis = report.queriedAtMillis,
             ),
         )
     }
 
-    suspend fun latest(): PlayerReport? {
-        val cached = dao.get() ?: return null
-        return json.decodeFromString(PlayerReport.serializer(), cached.payload)
+    fun observeSavedAccounts(): Flow<List<SavedAccount>> =
+        dao.observeAll().map { rows ->
+            rows.mapNotNull { row ->
+                runCatching {
+                    val report = json.decodeFromString(PlayerReport.serializer(), row.payload)
+                    SavedAccount(
+                        tag = row.playerTag,
+                        name = report.profile.name.ifBlank { row.playerName },
+                        queriedAtMillis = row.queriedAtMillis,
+                    )
+                }.getOrNull()
+            }
+        }
+
+    suspend fun getReport(tag: String): PlayerReport? {
+        val row = dao.getByTag(tag) ?: return null
+        return json.decodeFromString(PlayerReport.serializer(), row.payload)
     }
 }

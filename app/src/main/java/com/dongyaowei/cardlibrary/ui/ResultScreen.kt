@@ -59,7 +59,9 @@ import java.util.Locale
 @Composable
 fun ResultScreen(
     report: PlayerReport,
+    isCached: Boolean,
     onBack: () -> Unit,
+    onUpdate: () -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
     var descending by remember { mutableStateOf(true) }
@@ -79,7 +81,12 @@ fun ResultScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item {
-            ReportHero(report = report, onBack = onBack)
+            ReportHero(
+                report = report,
+                isCached = isCached,
+                onBack = onBack,
+                onUpdate = onUpdate,
+            )
         }
         item {
             Column(
@@ -175,7 +182,12 @@ fun ResultScreen(
 }
 
 @Composable
-private fun ReportHero(report: PlayerReport, onBack: () -> Unit) {
+private fun ReportHero(
+    report: PlayerReport,
+    isCached: Boolean,
+    onBack: () -> Unit,
+    onUpdate: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -213,8 +225,16 @@ private fun ReportHero(report: PlayerReport, onBack: () -> Unit) {
                     fontSize = 13.sp,
                 )
             }
-            OutlinedButton(onClick = onBack) {
-                Text("新查询", color = Color.White)
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                OutlinedButton(onClick = onBack) {
+                    Text("新查询", color = Color.White)
+                }
+                OutlinedButton(onClick = onUpdate) {
+                    Text("更新此账号", color = Lime)
+                }
             }
         }
         Text(
@@ -222,6 +242,17 @@ private fun ReportHero(report: PlayerReport, onBack: () -> Unit) {
             color = Color(0xFFC7D9D0),
             fontSize = 12.sp,
         )
+        if (isCached) {
+            Text(
+                text = "正在查看历史记录，最后更新于 ${
+                    Instant.ofEpochMilli(report.queriedAtMillis)
+                        .atZone(ZoneId.systemDefault())
+                        .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+                }",
+                color = Color(0xFFFFE39B),
+                fontSize = 12.sp,
+            )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             HeroMetric(formatNumber(report.totalMissing), "到满级还缺", Modifier.weight(1f))
             HeroMetric(report.cards.size.toString(), "纳入统计", Modifier.weight(1f))

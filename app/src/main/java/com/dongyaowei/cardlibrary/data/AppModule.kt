@@ -32,7 +32,9 @@ object AppModule {
             context,
             ReportDatabase::class.java,
             "card-library.db",
-        ).build()
+        )
+            .addMigrations(MIGRATION_1_2)
+            .build()
 
     @Provides
     fun provideReportCacheDao(database: ReportDatabase): ReportCacheDao =

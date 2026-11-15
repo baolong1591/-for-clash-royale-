@@ -2,6 +2,7 @@ package com.dongyaowei.cardlibrary.ui
 
 import android.webkit.WebView
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -48,15 +50,21 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dongyaowei.cardlibrary.scrape.CollectionEvent
 import com.dongyaowei.cardlibrary.scrape.RoyaleWebCollector
 import com.dongyaowei.cardlibrary.scrape.ScrapeStage
+import com.dongyaowei.cardlibrary.data.SavedAccount
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun CardLibraryApp(viewModel: AppViewModel = hiltViewModel()) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val savedAccounts by viewModel.savedAccounts.collectAsStateWithLifecycle()
     when (val current = state) {
         is AppUiState.Input -> InputScreen(
             error = current.error,
+            savedAccounts = savedAccounts,
             onQuery = viewModel::query,
-            onLoadCache = viewModel::loadCached,
+            onOpenSaved = viewModel::openSaved,
         )
 
         is AppUiState.Collecting -> CollectionScreen(
@@ -67,13 +75,17 @@ fun CardLibraryApp(viewModel: AppViewModel = hiltViewModel()) {
 
         is AppUiState.Result -> ResultScreen(
             report = current.report,
+            isCached = current.isCached,
             onBack = viewModel::reset,
+            onUpdate = { viewModel.updateTag(current.report.profile.tag) },
         )
 
         is AppUiState.Error -> ErrorScreen(
             state = current,
             onBack = viewModel::reset,
-            onLoadCache = viewModel::loadCached,
+            onReturnReport = current.returnReport?.let { report ->
+                { viewModel.returnToReport(report) }
+            },
         )
     }
 }
@@ -81,8 +93,9 @@ fun CardLibraryApp(viewModel: AppViewModel = hiltViewModel()) {
 @Composable
 private fun InputScreen(
     error: String?,
+    savedAccounts: List<SavedAccount>,
     onQuery: (String) -> Unit,
-    onLoadCache: () -> Unit,
+    onOpenSaved: (String) -> Unit,
 ) {
     var tag by remember { mutableStateOf("UY0JLG9L0") }
 
@@ -163,11 +176,58 @@ private fun InputScreen(
                     ) {
                         Text("查询玩家")
                     }
-                    OutlinedButton(
-                        onClick = onLoadCache,
-                        modifier = Modifier.fillMaxWidth(),
+                }
+            }
+        }
+
+        item {
+            Text(
+                text = "已保存账号",
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp,
+            )
+        }
+
+        if (savedAccounts.isEmpty()) {
+            item {
+                Text(
+                    text = "还没有保存的账号，先查询一个玩家标签。",
+                    color = Muted,
+                    fontSize = 13.sp,
+                )
+            }
+        } else {
+            items(savedAccounts, key = { it.tag }) { account ->
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable { onOpenSaved(account.tag) },
+                    colors = CardDefaults.cardColors(containerColor = Panel),
+                    shape = RoundedCornerShape(16.dp),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("查看最近一次结果")
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            Text(
+                                text = account.name,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 17.sp,
+                            )
+                            Text(
+                                text = "${account.tag} · 更新于 ${formatSavedTime(account.queriedAtMillis)}",
+                                color = Muted,
+                                fontSize = 12.sp,
+                            )
+                        }
+                        Text("查看", color = Forest, fontWeight = FontWeight.Bold)
                     }
                 }
             }
@@ -285,7 +345,7 @@ private fun CollectionScreen(
 private fun ErrorScreen(
     state: AppUiState.Error,
     onBack: () -> Unit,
-    onLoadCache: () -> Unit,
+    onReturnReport: (() -> Unit)?,
 ) {
     Box(
         modifier = Modifier
@@ -307,12 +367,17 @@ private fun ErrorScreen(
                 Button(onClick = onBack, modifier = Modifier.fillMaxWidth()) {
                     Text("返回重试")
                 }
-                if (state.canUseCache) {
-                    OutlinedButton(onClick = onLoadCache, modifier = Modifier.fillMaxWidth()) {
-                        Text("查看缓存结果")
+                if (onReturnReport != null) {
+                    OutlinedButton(onClick = onReturnReport, modifier = Modifier.fillMaxWidth()) {
+                        Text("返回原记录")
                     }
                 }
             }
         }
     }
 }
+
+private fun formatSavedTime(epochMillis: Long): String =
+    Instant.ofEpochMilli(epochMillis)
+        .atZone(ZoneId.systemDefault())
+        .format(DateTimeFormatter.ofPattern("MM-dd HH:mm"))

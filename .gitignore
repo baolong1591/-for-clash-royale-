@@ -7,8 +7,12 @@
 local.properties
 **/build/
 *.iml
-app-*.png
-release-screen.png
+/app-*.png
+/release-screen.png
+/account*.png
+/history-*.png
+/second-*.png
+/two-accounts.png
 keystore.properties
 *.jks
 *.keystore

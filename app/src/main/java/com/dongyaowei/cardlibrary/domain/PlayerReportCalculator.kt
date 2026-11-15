@@ -8,6 +8,15 @@ import com.dongyaowei.cardlibrary.model.ReportCard
 
 object PlayerReportCalculator {
     private val goldByLevel = mapOf(
+        1 to 5,
+        2 to 20,
+        3 to 50,
+        4 to 150,
+        5 to 400,
+        6 to 1_000,
+        7 to 2_000,
+        8 to 4_000,
+        9 to 8_000,
         10 to 15_000,
         11 to 25_000,
         12 to 40_000,

@@ -12,9 +12,15 @@ class PlayerReportCalculatorTest {
 
     @Test
     fun nextGoldMatchesCurrentLevel() {
+        assertEquals(150, PlayerReportCalculator.nextGold(4))
         assertEquals(15_000, PlayerReportCalculator.nextGold(10))
         assertEquals(120_000, PlayerReportCalculator.nextGold(15))
         assertEquals(0, PlayerReportCalculator.nextGold(16))
+    }
+
+    @Test
+    fun lowLevelCardCanReachSixteen() {
+        assertEquals(365_550, PlayerReportCalculator.goldToMax(4))
     }
 
     @Test

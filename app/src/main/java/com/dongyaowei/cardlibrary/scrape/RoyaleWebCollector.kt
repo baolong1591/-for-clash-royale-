@@ -164,7 +164,7 @@ class RoyaleWebCollector(
         val valid = runCatching {
             when (stage) {
                 ScrapeStage.SUMMARY -> parser.parseSummary(result).name.isNotBlank()
-                ScrapeStage.LEVELS -> parser.parseLevels(result).isNotEmpty()
+                ScrapeStage.LEVELS -> parser.parseLevels(result).size >= MINIMUM_LEVEL_CARDS
                 ScrapeStage.UPGRADES -> parser.parseUpgrades(result).isNotEmpty()
             }
         }.getOrDefault(false)
@@ -204,11 +204,18 @@ class RoyaleWebCollector(
             onEvent(CollectionEvent.Failed("数据读取超时，请完成网页验证后重试"))
             return
         }
+        if (stage == ScrapeStage.LEVELS) {
+            webViewRef.get()?.evaluateJavascript(
+                "window.scrollBy(0, Math.max(window.innerHeight, 600));",
+                null,
+            )
+        }
         scheduleInspection(delayMillis = if (retryCount < 4) 900L else 2_000L)
     }
 
     private companion object {
         const val MAX_RETRIES = 60
+        const val MINIMUM_LEVEL_CARDS = 100
         const val MOBILE_USER_AGENT =
             "Mozilla/5.0 (Linux; Android 14; Pixel 8) " +
                 "AppleWebKit/537.36 (KHTML, like Gecko) " +
