@@ -1,0 +1,69 @@
+# 卡牌库 Android
+
+个人使用的 Clash Royale 卡牌缺口查询应用。应用通过可见的 WebView 读取 RoyaleAPI 的
+Summary、Levels 和 Upgrades 页面，不包含官方 API Token，也不依赖私有后端。
+
+## 安装
+
+构建后的可安装 APK：
+
+```text
+D:\卡牌库\卡牌库-debug.apk
+```
+
+在手机上打开 APK 并允许“安装未知应用”即可。应用仅供本人使用，请不要公开分发。
+
+## 首次查询
+
+1. 在首页输入玩家标签，可以带或不带 `#`。
+2. 点击“查询玩家”。
+3. 如果 RoyaleAPI 显示 Cloudflare 验证，请在下方网页中点击验证。
+4. 验证成功后，应用会自动依次读取 Summary、Levels、Upgrades。
+5. 数据读取完成后会显示原生卡牌缺口页面。
+
+Cloudflare Cookie 会由 WebView 保存。后续查询通常不需要再次验证；如果网络环境变化
+后重新出现验证，按页面提示操作即可。
+
+## 主要功能
+
+- 五档稀有度进度及卡牌数量缺口。
+- 每张卡的当前持有量、下一级缺口和满级缺口。
+- 正常升级金币和到满级累计金币。
+- 卡牌搜索。
+- 等级升序、降序。
+- 最近一次成功查询结果本地缓存。
+
+## 金币和统计口径
+
+| 当前等级 | 下一等级 | 金币 |
+|---|---:|---:|
+| 10 | 11 | 15,000 |
+| 11 | 12 | 25,000 |
+| 12 | 13 | 40,000 |
+| 13 | 14 | 60,000 |
+| 14 | 15 | 90,000 |
+| 15 | 16 | 120,000 |
+
+统计共 123 张常规卡牌，不含 Tower Princess、Cannoneer、Dagger Duchess、Royal Chef。
+
+## 本地构建
+
+```powershell
+cd D:\card-library-worktree
+$env:JAVA_HOME='D:\卡牌库\.tools\jdk-21.0.2'
+$env:ANDROID_HOME='C:\Users\20230\AppData\Local\Android\Sdk'
+.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug
+```
+
+APK 输出：
+
+```text
+app\build\outputs\apk\debug\app-debug.apk
+```
+
+## 已知限制
+
+- RoyaleAPI 页面结构或 Cloudflare 策略改变时，需要更新读取脚本。
+- 新卡牌加入游戏后，需要同步更新 `app/src/main/assets/cards.json`。
+- 数据来自第三方 RoyaleAPI，刷新时间可能晚于游戏。
+- 本应用不是 Supercell 或 RoyaleAPI 官方产品。
