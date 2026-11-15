@@ -8,7 +8,7 @@ Summary、Levels 和 Upgrades 页面，不包含官方 API Token，也不依赖�
 构建后的可安装 APK：
 
 ```text
-D:\卡牌库\卡牌库-debug.apk
+D:\卡牌库\卡牌库-release.apk
 ```
 
 在手机上打开 APK 并允许“安装未知应用”即可。应用仅供本人使用，请不要公开分发。
@@ -58,8 +58,18 @@ $env:ANDROID_HOME='C:\Users\20230\AppData\Local\Android\Sdk'
 APK 输出：
 
 ```text
-app\build\outputs\apk\debug\app-debug.apk
+app\build\outputs\apk\release\app-release.apk
 ```
+
+生成已签名 release APK 和 AAB：
+
+```powershell
+.\gradlew.bat :app:testReleaseUnitTest :app:assembleRelease :app:bundleRelease
+```
+
+签名密钥保存在 `C:\Users\20230\.gradle\card-library-release.jks`，密码保存在项目根目录的
+`keystore.properties`。两个文件均已被 Git 忽略，请自行备份，不要公开分享。后续覆盖安装
+必须继续使用同一个签名密钥。
 
 ## 已知限制
 

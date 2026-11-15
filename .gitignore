@@ -8,3 +8,7 @@ local.properties
 **/build/
 *.iml
 app-*.png
+release-screen.png
+keystore.properties
+*.jks
+*.keystore
