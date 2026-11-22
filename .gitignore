@@ -13,6 +13,7 @@ local.properties
 /history-*.png
 /second-*.png
 /two-accounts.png
+/gain-*.png
 keystore.properties
 *.jks
 *.keystore

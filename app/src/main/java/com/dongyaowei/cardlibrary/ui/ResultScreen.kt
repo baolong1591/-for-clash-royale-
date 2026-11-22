@@ -89,6 +89,9 @@ fun ResultScreen(
             )
         }
         item {
+            CardGainSection(report = report)
+        }
+        item {
             Column(
                 modifier = Modifier.padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -178,6 +181,84 @@ fun ResultScreen(
             ReportNotes(report = report)
         }
         item { Spacer(Modifier.height(16.dp)) }
+    }
+}
+
+@Composable
+private fun CardGainSection(report: PlayerReport) {
+    val totalGained = report.cardGains.sumOf { it.amount }
+    val comparedAt = report.comparedToQueriedAtMillis?.let {
+        Instant.ofEpochMilli(it)
+            .atZone(ZoneId.systemDefault())
+            .format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+    }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        colors = CardDefaults.cardColors(containerColor = Panel),
+        shape = RoundedCornerShape(17.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Text(
+                text = "本次更新新增卡牌",
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+            )
+            if (comparedAt == null) {
+                Text(
+                    text = "首次查询，还没有上次数据可以比较。",
+                    color = Muted,
+                    fontSize = 13.sp,
+                )
+            } else if (report.cardGains.isEmpty()) {
+                Text(
+                    text = "与上次相比没有检测到新增卡牌。",
+                    color = Muted,
+                    fontSize = 13.sp,
+                )
+                Text(
+                    text = "上次查询：$comparedAt",
+                    color = Muted,
+                    fontSize = 11.sp,
+                )
+            } else {
+                Text(
+                    text = "共新增 ${formatNumber(totalGained)} 张，涉及 ${report.cardGains.size} 种卡牌",
+                    color = Forest,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = "上次查询：$comparedAt",
+                    color = Muted,
+                    fontSize = 11.sp,
+                )
+                report.cardGains.forEach { gain ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(
+                            text = gain.name,
+                            modifier = Modifier.weight(1f),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Text(
+                            text = "+${formatNumber(gain.amount)}",
+                            color = WarmOrange,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 

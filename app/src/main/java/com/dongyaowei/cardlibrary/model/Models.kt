@@ -46,6 +46,13 @@ data class ReportCard(
 )
 
 @Serializable
+data class CardGain(
+    val href: String,
+    val name: String,
+    val amount: Int,
+)
+
+@Serializable
 data class PlayerReport(
     val profile: PlayerProfile,
     val cards: List<ReportCard>,
@@ -54,4 +61,6 @@ data class PlayerReport(
     val maxLevelCount: Int,
     val overallProgress: Double,
     val queriedAtMillis: Long,
+    val cardGains: List<CardGain> = emptyList(),
+    val comparedToQueriedAtMillis: Long? = null,
 )

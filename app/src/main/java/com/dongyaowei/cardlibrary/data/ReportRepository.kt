@@ -1,6 +1,7 @@
 package com.dongyaowei.cardlibrary.data
 
 import com.dongyaowei.cardlibrary.domain.PlayerReportCalculator
+import com.dongyaowei.cardlibrary.domain.CardDeltaCalculator
 import com.dongyaowei.cardlibrary.model.PlayerProfile
 import com.dongyaowei.cardlibrary.model.PlayerReport
 import com.dongyaowei.cardlibrary.model.Rarity
@@ -69,7 +70,8 @@ class ReportRepository @Inject constructor(
             )
         }
 
-        val report = PlayerReportCalculator.build(
+        val previousReport = getReport(requestedTag)
+        val baseReport = PlayerReportCalculator.build(
             profile = PlayerProfile(
                 name = summary.name,
                 tag = requestedTag,
@@ -78,6 +80,17 @@ class ReportRepository @Inject constructor(
             ),
             cards = cards,
             queriedAtMillis = queriedAtMillis,
+        )
+        val report = baseReport.copy(
+            cardGains = if (previousReport == null) {
+                emptyList()
+            } else {
+                CardDeltaCalculator.compare(
+                    previous = previousReport.cards,
+                    current = baseReport.cards,
+                )
+            },
+            comparedToQueriedAtMillis = previousReport?.queriedAtMillis,
         )
         save(report)
         return report
