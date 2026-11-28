@@ -14,6 +14,7 @@ local.properties
 /second-*.png
 /two-accounts.png
 /gain-*.png
+/localized-*.png
 keystore.properties
 *.jks
 *.keystore

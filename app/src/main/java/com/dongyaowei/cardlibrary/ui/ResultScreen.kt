@@ -47,6 +47,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.dongyaowei.cardlibrary.domain.CardNameFormatter
 import com.dongyaowei.cardlibrary.model.PlayerReport
 import com.dongyaowei.cardlibrary.model.Rarity
 import com.dongyaowei.cardlibrary.model.ReportCard
@@ -66,9 +67,19 @@ fun ResultScreen(
     var query by remember { mutableStateOf("") }
     var descending by remember { mutableStateOf(true) }
     val expanded = remember { mutableStateMapOf<Rarity, Boolean>() }
+    val localizedReport = remember(report) {
+        report.copy(
+            cards = report.cards.map { card ->
+                card.copy(name = CardNameFormatter.displayName(card.name))
+            },
+            cardGains = report.cardGains.map { gain ->
+                gain.copy(name = CardNameFormatter.displayName(gain.name))
+            },
+        )
+    }
 
-    val filteredCards = remember(query) {
-        report.cards.filter { it.name.contains(query, ignoreCase = true) }
+    val filteredCards = remember(query, localizedReport) {
+        localizedReport.cards.filter { it.name.contains(query, ignoreCase = true) }
     }
     val visibleRarities = Rarity.entries.filter { rarity ->
         filteredCards.any { it.rarity == rarity }
@@ -82,14 +93,14 @@ fun ResultScreen(
     ) {
         item {
             ReportHero(
-                report = report,
+                report = localizedReport,
                 isCached = isCached,
                 onBack = onBack,
                 onUpdate = onUpdate,
             )
         }
         item {
-            CardGainSection(report = report)
+            CardGainSection(report = localizedReport)
         }
         item {
             Column(
@@ -156,7 +167,7 @@ fun ResultScreen(
         }
 
         items(visibleRarities) { rarity ->
-            val summary = report.raritySummaries.first { it.rarity == rarity }
+            val summary = localizedReport.raritySummaries.first { it.rarity == rarity }
             val groupCards = filteredCards.filter { it.rarity == rarity }
             val cards = if (descending) {
                 groupCards.sortedWith(
@@ -178,7 +189,7 @@ fun ResultScreen(
         }
 
         item {
-            ReportNotes(report = report)
+            ReportNotes(report = localizedReport)
         }
         item { Spacer(Modifier.height(16.dp)) }
     }
