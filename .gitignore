@@ -15,6 +15,7 @@ local.properties
 /two-accounts.png
 /gain-*.png
 /localized-*.png
+/wildcards-*.png
 keystore.properties
 *.jks
 *.keystore

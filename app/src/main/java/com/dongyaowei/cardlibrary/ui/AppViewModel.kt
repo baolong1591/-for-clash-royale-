@@ -6,6 +6,7 @@ import com.dongyaowei.cardlibrary.data.ReportRepository
 import com.dongyaowei.cardlibrary.data.SavedAccount
 import com.dongyaowei.cardlibrary.domain.CardTag
 import com.dongyaowei.cardlibrary.model.PlayerReport
+import com.dongyaowei.cardlibrary.model.WildcardCounts
 import com.dongyaowei.cardlibrary.scrape.CollectionEvent
 import com.dongyaowei.cardlibrary.scrape.ScrapeStage
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -29,6 +30,7 @@ sealed interface AppUiState {
     data class Result(
         val report: PlayerReport,
         val isCached: Boolean = false,
+        val wildcards: WildcardCounts = WildcardCounts(),
     ) : AppUiState
 
     data class Error(
@@ -86,15 +88,20 @@ class AppViewModel @Inject constructor(
             is CollectionEvent.Complete -> {
                 viewModelScope.launch {
                     runCatching {
-                        repository.createReport(
+                        val report = repository.createReport(
                             requestedTag = "#$tag",
                             summaryRaw = event.summary,
                             levelsRaw = event.levels,
                             upgradesRaw = event.upgrades,
                         )
+                        report to repository.getWildcards("#$tag")
                     }.onSuccess { report ->
                         fallbackReport = null
-                        _uiState.value = AppUiState.Result(report, isCached = false)
+                        _uiState.value = AppUiState.Result(
+                            report = report.first,
+                            isCached = false,
+                            wildcards = report.second,
+                        )
                     }.onFailure { error ->
                         _uiState.value = AppUiState.Error(
                             message = error.message ?: "页面数据解析失败",
@@ -108,12 +115,18 @@ class AppViewModel @Inject constructor(
 
     fun openSaved(tag: String) {
         viewModelScope.launch {
-            runCatching { repository.getReport(tag) }
-                .onSuccess { report ->
+            runCatching {
+                repository.getReport(tag) to repository.getWildcards(tag)
+            }.onSuccess { result ->
+                val report = result.first
                     _uiState.value = if (report == null) {
                         AppUiState.Input("没有找到该账号的保存记录")
                     } else {
-                        AppUiState.Result(report, isCached = true)
+                    AppUiState.Result(
+                        report = report,
+                        isCached = true,
+                        wildcards = result.second,
+                    )
                     }
                 }
                 .onFailure {
@@ -134,7 +147,31 @@ class AppViewModel @Inject constructor(
 
     fun returnToReport(report: PlayerReport) {
         fallbackReport = null
-        _uiState.value = AppUiState.Result(report, isCached = true)
+        viewModelScope.launch {
+            val wildcards = repository.getWildcards(report.profile.tag)
+            _uiState.value = AppUiState.Result(
+                report = report,
+                isCached = true,
+                wildcards = wildcards,
+            )
+        }
+    }
+
+    fun saveWildcards(tag: String, counts: WildcardCounts) {
+        viewModelScope.launch {
+            runCatching { repository.saveWildcards(tag, counts) }
+                .onSuccess {
+                    val current = _uiState.value as? AppUiState.Result
+                    if (current != null && current.report.profile.tag == tag) {
+                        _uiState.value = current.copy(wildcards = counts)
+                    }
+                }
+                .onFailure { error ->
+                    _uiState.value = AppUiState.Error(
+                        message = error.message ?: "外卡数量保存失败",
+                    )
+                }
+        }
     }
 
     fun reset() {

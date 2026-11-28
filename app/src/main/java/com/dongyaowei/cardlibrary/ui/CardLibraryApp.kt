@@ -76,8 +76,12 @@ fun CardLibraryApp(viewModel: AppViewModel = hiltViewModel()) {
         is AppUiState.Result -> ResultScreen(
             report = current.report,
             isCached = current.isCached,
+            wildcards = current.wildcards,
             onBack = viewModel::reset,
             onUpdate = { viewModel.updateTag(current.report.profile.tag) },
+            onSaveWildcards = { counts ->
+                viewModel.saveWildcards(current.report.profile.tag, counts)
+            },
         )
 
         is AppUiState.Error -> ErrorScreen(

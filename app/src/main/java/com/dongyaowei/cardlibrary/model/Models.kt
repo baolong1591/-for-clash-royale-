@@ -64,3 +64,19 @@ data class PlayerReport(
     val cardGains: List<CardGain> = emptyList(),
     val comparedToQueriedAtMillis: Long? = null,
 )
+
+data class WildcardCounts(
+    val common: Int = 0,
+    val rare: Int = 0,
+    val epic: Int = 0,
+    val legendary: Int = 0,
+    val champion: Int = 0,
+) {
+    fun forRarity(rarity: Rarity): Int = when (rarity) {
+        Rarity.COMMON -> common
+        Rarity.RARE -> rare
+        Rarity.EPIC -> epic
+        Rarity.LEGENDARY -> legendary
+        Rarity.CHAMPION -> champion
+    }
+}

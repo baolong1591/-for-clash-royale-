@@ -6,6 +6,7 @@ import com.dongyaowei.cardlibrary.model.PlayerProfile
 import com.dongyaowei.cardlibrary.model.PlayerReport
 import com.dongyaowei.cardlibrary.model.Rarity
 import com.dongyaowei.cardlibrary.model.ReportCard
+import com.dongyaowei.cardlibrary.model.WildcardCounts
 import com.dongyaowei.cardlibrary.scrape.PageParser
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -17,6 +18,7 @@ data class SavedAccount(
     val tag: String,
     val name: String,
     val queriedAtMillis: Long,
+    val wildcards: WildcardCounts = WildcardCounts(),
 )
 
 @Singleton
@@ -97,12 +99,18 @@ class ReportRepository @Inject constructor(
     }
 
     private suspend fun save(report: PlayerReport) {
+        val existing = dao.getByTag(report.profile.tag)
         dao.upsert(
             ReportCacheEntity(
                 playerTag = report.profile.tag,
                 playerName = report.profile.name,
                 payload = json.encodeToString(PlayerReport.serializer(), report),
                 queriedAtMillis = report.queriedAtMillis,
+                commonWildcards = existing?.commonWildcards ?: 0,
+                rareWildcards = existing?.rareWildcards ?: 0,
+                epicWildcards = existing?.epicWildcards ?: 0,
+                legendaryWildcards = existing?.legendaryWildcards ?: 0,
+                championWildcards = existing?.championWildcards ?: 0,
             ),
         )
     }
@@ -116,6 +124,13 @@ class ReportRepository @Inject constructor(
                         tag = row.playerTag,
                         name = report.profile.name.ifBlank { row.playerName },
                         queriedAtMillis = row.queriedAtMillis,
+                        wildcards = WildcardCounts(
+                            common = row.commonWildcards,
+                            rare = row.rareWildcards,
+                            epic = row.epicWildcards,
+                            legendary = row.legendaryWildcards,
+                            champion = row.championWildcards,
+                        ),
                     )
                 }.getOrNull()
             }
@@ -124,5 +139,28 @@ class ReportRepository @Inject constructor(
     suspend fun getReport(tag: String): PlayerReport? {
         val row = dao.getByTag(tag) ?: return null
         return json.decodeFromString(PlayerReport.serializer(), row.payload)
+    }
+
+    suspend fun getWildcards(tag: String): WildcardCounts {
+        val row = dao.getByTag(tag) ?: return WildcardCounts()
+        return WildcardCounts(
+            common = row.commonWildcards,
+            rare = row.rareWildcards,
+            epic = row.epicWildcards,
+            legendary = row.legendaryWildcards,
+            champion = row.championWildcards,
+        )
+    }
+
+    suspend fun saveWildcards(tag: String, counts: WildcardCounts) {
+        val updated = dao.updateWildcards(
+            tag = tag,
+            common = counts.common.coerceAtLeast(0),
+            rare = counts.rare.coerceAtLeast(0),
+            epic = counts.epic.coerceAtLeast(0),
+            legendary = counts.legendary.coerceAtLeast(0),
+            champion = counts.champion.coerceAtLeast(0),
+        )
+        require(updated > 0) { "账号记录不存在" }
     }
 }

@@ -20,11 +20,13 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -44,13 +46,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dongyaowei.cardlibrary.domain.CardNameFormatter
+import com.dongyaowei.cardlibrary.domain.WildcardDeductionCalculator
 import com.dongyaowei.cardlibrary.model.PlayerReport
 import com.dongyaowei.cardlibrary.model.Rarity
 import com.dongyaowei.cardlibrary.model.ReportCard
+import com.dongyaowei.cardlibrary.model.WildcardCounts
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.ZoneId
@@ -61,8 +66,10 @@ import java.util.Locale
 fun ResultScreen(
     report: PlayerReport,
     isCached: Boolean,
+    wildcards: WildcardCounts,
     onBack: () -> Unit,
     onUpdate: () -> Unit,
+    onSaveWildcards: (WildcardCounts) -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
     var descending by remember { mutableStateOf(true) }
@@ -76,6 +83,9 @@ fun ResultScreen(
                 gain.copy(name = CardNameFormatter.displayName(gain.name))
             },
         )
+    }
+    val deduction = remember(localizedReport, wildcards) {
+        WildcardDeductionCalculator.calculate(localizedReport, wildcards)
     }
 
     val filteredCards = remember(query, localizedReport) {
@@ -95,8 +105,16 @@ fun ResultScreen(
             ReportHero(
                 report = localizedReport,
                 isCached = isCached,
+                totalMissing = deduction.totalMissingAfterDeduction,
+                overallProgress = deduction.overallProgressAfterDeduction,
                 onBack = onBack,
                 onUpdate = onUpdate,
+            )
+        }
+        item {
+            WildcardEditor(
+                wildcards = wildcards,
+                onSave = onSaveWildcards,
             )
         }
         item {
@@ -167,7 +185,7 @@ fun ResultScreen(
         }
 
         items(visibleRarities) { rarity ->
-            val summary = localizedReport.raritySummaries.first { it.rarity == rarity }
+            val summary = deduction.summaries.first { it.rarity == rarity }
             val groupCards = filteredCards.filter { it.rarity == rarity }
             val cards = if (descending) {
                 groupCards.sortedWith(
@@ -180,8 +198,10 @@ fun ResultScreen(
             }
             RaritySection(
                 rarity = rarity,
-                missing = summary.missingToMax,
-                progress = summary.progress,
+                originalMissing = summary.originalMissing,
+                wildcardCount = summary.wildcardCount,
+                missing = summary.missingAfterDeduction,
+                progress = summary.progressAfterDeduction,
                 cards = cards,
                 expanded = expanded[rarity] == true || query.isNotBlank(),
                 onToggle = { expanded[rarity] = expanded[rarity] != true },
@@ -274,9 +294,90 @@ private fun CardGainSection(report: PlayerReport) {
 }
 
 @Composable
+private fun WildcardEditor(
+    wildcards: WildcardCounts,
+    onSave: (WildcardCounts) -> Unit,
+) {
+    var common by remember(wildcards) { mutableStateOf(wildcards.common.toString()) }
+    var rare by remember(wildcards) { mutableStateOf(wildcards.rare.toString()) }
+    var epic by remember(wildcards) { mutableStateOf(wildcards.epic.toString()) }
+    var legendary by remember(wildcards) {
+        mutableStateOf(wildcards.legendary.toString())
+    }
+    var champion by remember(wildcards) { mutableStateOf(wildcards.champion.toString()) }
+
+    Card(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp),
+        colors = CardDefaults.cardColors(containerColor = Panel),
+        shape = RoundedCornerShape(17.dp),
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text("魔法外卡", fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(
+                "按账号保存，只抵扣对应稀有度的总缺口，不分配到单张卡牌。",
+                color = Muted,
+                fontSize = 12.sp,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WildcardInput("普通", common, { common = it }, Modifier.weight(1f))
+                WildcardInput("稀有", rare, { rare = it }, Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                WildcardInput("史诗", epic, { epic = it }, Modifier.weight(1f))
+                WildcardInput("传奇", legendary, { legendary = it }, Modifier.weight(1f))
+            }
+            WildcardInput("英雄", champion, { champion = it }, Modifier.fillMaxWidth())
+            Button(
+                onClick = {
+                    onSave(
+                        WildcardCounts(
+                            common = common.toIntOrNull() ?: 0,
+                            rare = rare.toIntOrNull() ?: 0,
+                            epic = epic.toIntOrNull() ?: 0,
+                            legendary = legendary.toIntOrNull() ?: 0,
+                            champion = champion.toIntOrNull() ?: 0,
+                        ),
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("保存抵扣")
+            }
+        }
+    }
+}
+
+@Composable
+private fun WildcardInput(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { input ->
+            val digits = input.filter(Char::isDigit).take(9)
+            onValueChange(digits)
+        },
+        modifier = modifier,
+        singleLine = true,
+        label = { Text(label) },
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+    )
+}
+
+@Composable
 private fun ReportHero(
     report: PlayerReport,
     isCached: Boolean,
+    totalMissing: Int,
+    overallProgress: Double,
     onBack: () -> Unit,
     onUpdate: () -> Unit,
 ) {
@@ -346,12 +447,12 @@ private fun ReportHero(
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            HeroMetric(formatNumber(report.totalMissing), "到满级还缺", Modifier.weight(1f))
+            HeroMetric(formatNumber(totalMissing), "外卡抵扣后还缺", Modifier.weight(1f))
             HeroMetric(report.cards.size.toString(), "纳入统计", Modifier.weight(1f))
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             HeroMetric(report.maxLevelCount.toString(), "已满级", Modifier.weight(1f))
-            HeroMetric("${report.overallProgress.formatOne()}%", "数量进度", Modifier.weight(1f))
+            HeroMetric("${overallProgress.formatOne()}%", "数量进度", Modifier.weight(1f))
         }
     }
 }
@@ -377,6 +478,8 @@ private fun HeroMetric(value: String, label: String, modifier: Modifier = Modifi
 @Composable
 private fun RaritySection(
     rarity: Rarity,
+    originalMissing: Int,
+    wildcardCount: Int,
     missing: Int,
     progress: Double,
     cards: List<ReportCard>,
@@ -409,9 +512,13 @@ private fun RaritySection(
                 )
                 Column(modifier = Modifier.weight(1f)) {
                     Text(rarity.displayName, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Text("${cards.size} 张卡牌", fontSize = 11.sp, color = Muted)
+                    Text(
+                        "${cards.size} 张卡牌 · 原缺 ${formatNumber(originalMissing)} · 外卡 ${formatNumber(wildcardCount)}",
+                        fontSize = 10.sp,
+                        color = Muted,
+                    )
                 }
-                SummaryValue(formatNumber(missing), "到满级")
+                SummaryValue(formatNumber(missing), "抵扣后缺口")
                 SummaryValue("${progress.formatOne()}%", "数量进度", color = Forest)
                 Icon(
                     imageVector = if (expanded) {
@@ -543,6 +650,11 @@ private fun ReportNotes(report: PlayerReport) {
         )
         Text(
             "“到满级还差”显示 0 表示卡牌数量已经够满级，但仍可能需要金币。统计不含四个塔楼单位。",
+            color = Muted,
+            fontSize = 12.sp,
+        )
+        Text(
+            "魔法外卡只抵扣各稀有度汇总，单卡明细仍显示未分配外卡前的原始缺口。",
             color = Muted,
             fontSize = 12.sp,
         )
