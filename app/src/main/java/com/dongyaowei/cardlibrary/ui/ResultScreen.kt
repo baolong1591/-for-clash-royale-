@@ -51,6 +51,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.dongyaowei.cardlibrary.domain.CardNameFormatter
+import com.dongyaowei.cardlibrary.domain.GoldSummaryCalculator
 import com.dongyaowei.cardlibrary.domain.WildcardDeductionCalculator
 import com.dongyaowei.cardlibrary.model.PlayerReport
 import com.dongyaowei.cardlibrary.model.Rarity
@@ -87,6 +88,9 @@ fun ResultScreen(
     val deduction = remember(localizedReport, wildcards) {
         WildcardDeductionCalculator.calculate(localizedReport, wildcards)
     }
+    val goldSummary = remember(localizedReport.cards) {
+        GoldSummaryCalculator.calculate(localizedReport.cards)
+    }
 
     val filteredCards = remember(query, localizedReport) {
         localizedReport.cards.filter { it.name.contains(query, ignoreCase = true) }
@@ -107,6 +111,7 @@ fun ResultScreen(
                 isCached = isCached,
                 totalMissing = deduction.totalMissingAfterDeduction,
                 overallProgress = deduction.overallProgressAfterDeduction,
+                totalGoldToMax = goldSummary.totalGoldToMax,
                 onBack = onBack,
                 onUpdate = onUpdate,
             )
@@ -186,6 +191,9 @@ fun ResultScreen(
 
         items(visibleRarities) { rarity ->
             val summary = deduction.summaries.first { it.rarity == rarity }
+            val goldToMax = goldSummary.raritySummaries
+                .first { it.rarity == rarity }
+                .goldToMax
             val groupCards = filteredCards.filter { it.rarity == rarity }
             val cards = if (descending) {
                 groupCards.sortedWith(
@@ -202,6 +210,7 @@ fun ResultScreen(
                 wildcardCount = summary.wildcardCount,
                 missing = summary.missingAfterDeduction,
                 progress = summary.progressAfterDeduction,
+                goldToMax = goldToMax,
                 cards = cards,
                 expanded = expanded[rarity] == true || query.isNotBlank(),
                 onToggle = { expanded[rarity] = expanded[rarity] != true },
@@ -378,6 +387,7 @@ private fun ReportHero(
     isCached: Boolean,
     totalMissing: Int,
     overallProgress: Double,
+    totalGoldToMax: Int,
     onBack: () -> Unit,
     onUpdate: () -> Unit,
 ) {
@@ -454,6 +464,11 @@ private fun ReportHero(
             HeroMetric(report.maxLevelCount.toString(), "已满级", Modifier.weight(1f))
             HeroMetric("${overallProgress.formatOne()}%", "数量进度", Modifier.weight(1f))
         }
+        HeroMetric(
+            formatNumber(totalGoldToMax),
+            "到满级所需金币",
+            Modifier.fillMaxWidth(),
+        )
     }
 }
 
@@ -482,6 +497,7 @@ private fun RaritySection(
     wildcardCount: Int,
     missing: Int,
     progress: Double,
+    goldToMax: Int,
     cards: List<ReportCard>,
     expanded: Boolean,
     onToggle: () -> Unit,
@@ -516,6 +532,11 @@ private fun RaritySection(
                         "${cards.size} 张卡牌 · 原缺 ${formatNumber(originalMissing)} · 外卡 ${formatNumber(wildcardCount)}",
                         fontSize = 10.sp,
                         color = Muted,
+                    )
+                    Text(
+                        "到满级金币 ${formatNumber(goldToMax)}",
+                        fontSize = 10.sp,
+                        color = Forest,
                     )
                 }
                 SummaryValue(formatNumber(missing), "抵扣后缺口")
