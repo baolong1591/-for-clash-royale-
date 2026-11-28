@@ -14,6 +14,8 @@ class PageParser(
 
     fun parseUpgrades(raw: String): List<UpgradePayload> = json.decodeFromString(raw)
 
+    fun parseOverview(raw: String): OverviewPayload = json.decodeFromString(raw)
+
     fun join(
         summary: SummaryPayload,
         levels: List<LevelPayload>,

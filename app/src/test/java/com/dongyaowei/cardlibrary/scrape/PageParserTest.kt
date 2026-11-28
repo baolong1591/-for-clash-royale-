@@ -33,6 +33,16 @@ class PageParserTest {
         }
     }
 
+    @Test
+    fun parsesOverviewStatistics() {
+        val overview = parser.parseOverview(
+            """{"totalPlayTime":"1周 6日 12时","totalGames":"6,317"}""",
+        )
+
+        assertEquals("1周 6日 12时", overview.totalPlayTime)
+        assertEquals("6,317", overview.totalGames)
+    }
+
     private fun read(name: String): String =
         checkNotNull(javaClass.classLoader?.getResource(name)).readText()
 }

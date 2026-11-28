@@ -27,6 +27,12 @@ data class UpgradePayload(
     val totalCollected: Int,
 )
 
+@Serializable
+data class OverviewPayload(
+    val totalPlayTime: String = "",
+    val totalGames: String = "",
+)
+
 data class ScrapePayload(
     val summary: SummaryPayload,
     val levels: List<LevelPayload>,

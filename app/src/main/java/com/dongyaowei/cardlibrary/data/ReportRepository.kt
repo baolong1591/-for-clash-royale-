@@ -2,6 +2,7 @@ package com.dongyaowei.cardlibrary.data
 
 import com.dongyaowei.cardlibrary.domain.PlayerReportCalculator
 import com.dongyaowei.cardlibrary.domain.CardDeltaCalculator
+import com.dongyaowei.cardlibrary.domain.PlayTimeParser
 import com.dongyaowei.cardlibrary.model.PlayerProfile
 import com.dongyaowei.cardlibrary.model.PlayerReport
 import com.dongyaowei.cardlibrary.model.Rarity
@@ -31,11 +32,13 @@ class ReportRepository @Inject constructor(
     suspend fun createReport(
         requestedTag: String,
         summaryRaw: String,
+        overviewRaw: String,
         levelsRaw: String,
         upgradesRaw: String,
         queriedAtMillis: Long = System.currentTimeMillis(),
     ): PlayerReport {
         val summary = parser.parseSummary(summaryRaw)
+        val overview = parser.parseOverview(overviewRaw)
         val levels = parser.parseLevels(levelsRaw)
         val upgrades = parser.parseUpgrades(upgradesRaw)
         val upgradesByHref = upgrades.associateBy { it.href }
@@ -93,6 +96,8 @@ class ReportRepository @Inject constructor(
                 )
             },
             comparedToQueriedAtMillis = previousReport?.queriedAtMillis,
+            totalPlayTimeHours = PlayTimeParser.toHours(overview.totalPlayTime),
+            totalGames = PlayTimeParser.parseGames(overview.totalGames),
         )
         save(report)
         return report

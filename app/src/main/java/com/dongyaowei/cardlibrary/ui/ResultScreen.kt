@@ -457,6 +457,18 @@ private fun ReportHero(
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            HeroMetric(
+                formatPlayTime(report.totalPlayTimeHours),
+                "总游戏时长",
+                Modifier.weight(1f),
+            )
+            HeroMetric(
+                report.totalGames?.let(::formatNumber) ?: "未知",
+                "总游戏场次",
+                Modifier.weight(1f),
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             HeroMetric(formatNumber(totalMissing), "外卡抵扣后还缺", Modifier.weight(1f))
             HeroMetric(report.cards.size.toString(), "纳入统计", Modifier.weight(1f))
         }
@@ -692,6 +704,16 @@ private fun Double.formatOne(): String =
 
 private fun formatNumber(value: Int): String =
     NumberFormat.getIntegerInstance(Locale.US).format(value)
+
+private fun formatPlayTime(hours: Double?): String {
+    if (hours == null) return "未知"
+    val rounded = Math.round(hours).toInt()
+    return if (kotlin.math.abs(hours - rounded) < 0.05) {
+        "${formatNumber(rounded)} 小时"
+    } else {
+        "%.1f 小时".format(Locale.US, hours)
+    }
+}
 
 private fun rarityColor(rarity: Rarity): Color = when (rarity) {
     Rarity.COMMON -> Color(0xFF65727F)

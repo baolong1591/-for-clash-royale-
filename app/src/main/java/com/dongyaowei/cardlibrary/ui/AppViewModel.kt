@@ -91,6 +91,7 @@ class AppViewModel @Inject constructor(
                         val report = repository.createReport(
                             requestedTag = "#$tag",
                             summaryRaw = event.summary,
+                            overviewRaw = event.overview,
                             levelsRaw = event.levels,
                             upgradesRaw = event.upgrades,
                         )

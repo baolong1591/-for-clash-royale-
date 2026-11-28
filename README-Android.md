@@ -1,14 +1,14 @@
 # 卡牌库 Android
 
 个人使用的 Clash Royale 卡牌缺口查询应用。应用通过可见的 WebView 读取 RoyaleAPI 的
-Summary、Levels 和 Upgrades 页面，不包含官方 API Token，也不依赖私有后端。
+玩家概览以及 Summary、Levels、Upgrades 页面，不包含官方 API Token，也不依赖私有后端。
 
 ## 安装
 
 构建后的可安装 APK：
 
 ```text
-D:\卡牌库\卡牌库-1.0.3-release.apk
+D:\卡牌库\卡牌库-1.1.0-release.apk
 ```
 
 在手机上打开 APK 并允许“安装未知应用”即可。应用仅供本人使用，请不要公开分发。
@@ -18,7 +18,7 @@ D:\卡牌库\卡牌库-1.0.3-release.apk
 1. 在首页输入玩家标签，可以带或不带 `#`。
 2. 点击“查询玩家”。
 3. 如果 RoyaleAPI 显示 Cloudflare 验证，请在下方网页中点击验证。
-4. 验证成功后，应用会自动依次读取 Summary、Levels、Upgrades。
+4. 验证成功后，应用会自动依次读取 Summary、玩家概览、Levels、Upgrades。
 5. 数据读取完成后会显示原生卡牌缺口页面。
 
 Cloudflare Cookie 会由 WebView 保存。后续查询通常不需要再次验证；如果网络环境变化
@@ -38,6 +38,7 @@ Cloudflare Cookie 会由 WebView 保存。后续查询通常不需要再次验�
 - 卡牌名称统一显示为“English（中文）”格式，并支持中英文搜索。
 - 每个账号可分别填写五类魔法外卡，抵扣对应稀有度总缺口和总体进度。
 - 显示全部卡牌及每种稀有度从当前等级升到 Lv16 所需金币。
+- 显示 RoyaleAPI 统计的总游戏时长和总游戏场次。
 
 ## 金币和统计口径
 

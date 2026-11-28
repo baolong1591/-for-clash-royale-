@@ -50,5 +50,7 @@ class PlayerReportSerializationTest {
 
         assertEquals(report.cardGains, decoded.cardGains)
         assertEquals(100L, decoded.comparedToQueriedAtMillis)
+        assertNull(decoded.totalPlayTimeHours)
+        assertNull(decoded.totalGames)
     }
 }

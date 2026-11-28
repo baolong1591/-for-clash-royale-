@@ -137,7 +137,7 @@ private fun InputScreen(
                     fontWeight = FontWeight.Black,
                 )
                 Text(
-                    text = "输入玩家标签，读取 RoyaleAPI 的 Summary、Levels 和 Upgrades 数据。",
+                    text = "输入玩家标签，读取 RoyaleAPI 的玩家概览、Summary、Levels 和 Upgrades 数据。",
                     color = Color(0xFFD6E5DD),
                     fontSize = 14.sp,
                 )
@@ -299,7 +299,7 @@ private fun CollectionScreen(
             ) {
                 Column {
                     Text(
-                        text = "正在读取 ${state.stage.progress}/3",
+                        text = "正在读取 ${state.stage.progress}/4",
                         color = Lime,
                         fontSize = 12.sp,
                         fontWeight = FontWeight.Bold,

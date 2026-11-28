@@ -63,6 +63,8 @@ data class PlayerReport(
     val queriedAtMillis: Long,
     val cardGains: List<CardGain> = emptyList(),
     val comparedToQueriedAtMillis: Long? = null,
+    val totalPlayTimeHours: Double? = null,
+    val totalGames: Int? = null,
 )
 
 data class WildcardCounts(

@@ -13,10 +13,15 @@ import android.webkit.WebViewClient
 import java.lang.ref.WeakReference
 import org.json.JSONObject
 
-enum class ScrapeStage(val displayName: String, val path: String) {
-    SUMMARY("玩家概况", "summary"),
-    LEVELS("卡牌等级", "levels"),
-    UPGRADES("升级明细", "upgrades");
+enum class ScrapeStage(
+    val displayName: String,
+    val relativePath: String,
+    val scriptName: String,
+) {
+    SUMMARY("玩家概况", "cards/summary", "summary"),
+    OVERVIEW("游戏数据", "", "overview"),
+    LEVELS("卡牌等级", "cards/levels", "levels"),
+    UPGRADES("升级明细", "cards/upgrades", "upgrades");
 
     val progress: Int get() = ordinal + 1
 }
@@ -29,6 +34,7 @@ sealed interface CollectionEvent {
 
     data class Complete(
         val summary: String,
+        val overview: String,
         val levels: String,
         val upgrades: String,
     ) : CollectionEvent
@@ -48,6 +54,7 @@ class RoyaleWebCollector(
     private val parser = PageParser()
     private var stage = ScrapeStage.SUMMARY
     private var summaryResult: String? = null
+    private var overviewResult: String? = null
     private var levelsResult: String? = null
     private var retryCount = 0
     private var cancelled = false
@@ -109,7 +116,8 @@ class RoyaleWebCollector(
         stage = nextStage
         retryCount = 0
         onEvent(CollectionEvent.Stage(stage, needsVerification = false))
-        val url = "https://royaleapi.com/player/$tag/cards/${stage.path}"
+        val suffix = stage.relativePath.takeIf { it.isNotBlank() }?.let { "/$it" }.orEmpty()
+        val url = "https://royaleapi.com/player/$tag$suffix"
         webViewRef.get()?.loadUrl(url)
     }
 
@@ -146,7 +154,7 @@ class RoyaleWebCollector(
                 return@evaluateJavascript
             }
 
-            val script = appContext.assets.open("scraper/${stage.path}.js")
+            val script = appContext.assets.open("scraper/${stage.scriptName}.js")
                 .bufferedReader()
                 .use { it.readText() }
             webView.evaluateJavascript(script) { result ->
@@ -164,6 +172,9 @@ class RoyaleWebCollector(
         val valid = runCatching {
             when (stage) {
                 ScrapeStage.SUMMARY -> parser.parseSummary(result).name.isNotBlank()
+                ScrapeStage.OVERVIEW -> parser.parseOverview(result).let {
+                    it.totalGames.isNotBlank() || it.totalPlayTime.isNotBlank()
+                }
                 ScrapeStage.LEVELS -> parser.parseLevels(result).size >= MINIMUM_LEVEL_CARDS
                 ScrapeStage.UPGRADES -> parser.parseUpgrades(result).isNotEmpty()
             }
@@ -178,6 +189,11 @@ class RoyaleWebCollector(
         when (stage) {
             ScrapeStage.SUMMARY -> {
                 summaryResult = result
+                loadStage(ScrapeStage.OVERVIEW)
+            }
+
+            ScrapeStage.OVERVIEW -> {
+                overviewResult = result
                 loadStage(ScrapeStage.LEVELS)
             }
 
@@ -188,11 +204,12 @@ class RoyaleWebCollector(
 
             ScrapeStage.UPGRADES -> {
                 val summary = summaryResult
+                val overview = overviewResult
                 val levels = levelsResult
-                if (summary == null || levels == null) {
+                if (summary == null || overview == null || levels == null) {
                     onEvent(CollectionEvent.Failed("页面数据不完整，请重试"))
                 } else {
-                    onEvent(CollectionEvent.Complete(summary, levels, result))
+                    onEvent(CollectionEvent.Complete(summary, overview, levels, result))
                 }
             }
         }
