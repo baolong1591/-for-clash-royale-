@@ -15,13 +15,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -32,11 +35,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -47,10 +49,11 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.dongyaowei.cardlibrary.BuildConfig
+import com.dongyaowei.cardlibrary.data.SavedAccount
 import com.dongyaowei.cardlibrary.scrape.CollectionEvent
 import com.dongyaowei.cardlibrary.scrape.RoyaleWebCollector
 import com.dongyaowei.cardlibrary.scrape.ScrapeStage
-import com.dongyaowei.cardlibrary.data.SavedAccount
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -101,7 +104,7 @@ private fun InputScreen(
     onQuery: (String) -> Unit,
     onOpenSaved: (String) -> Unit,
 ) {
-    var tag by remember { mutableStateOf("UY0JLG9L0") }
+    var tag by rememberSaveable { mutableStateOf("UY0JLG9L0") }
 
     LazyColumn(
         modifier = Modifier
@@ -111,85 +114,41 @@ private fun InputScreen(
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(26.dp))
-                    .background(
-                        Brush.linearGradient(
-                            listOf(DeepForest, Forest, Color(0xFF1D5D49)),
-                        ),
-                    )
-                    .padding(26.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Text(
-                    text = "CLASH ROYALE · CARD COLLECTION",
-                    color = Lime,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.2.sp,
-                )
-                Text(
-                    text = "卡牌库",
-                    color = Color.White,
-                    fontSize = 38.sp,
-                    fontWeight = FontWeight.Black,
-                )
-                Text(
-                    text = "输入玩家标签，读取 RoyaleAPI 的玩家概览、Summary、Levels 和 Upgrades 数据。",
-                    color = Color(0xFFD6E5DD),
-                    fontSize = 14.sp,
-                )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("卡牌库", fontWeight = FontWeight.Black, fontSize = 30.sp)
+                Text("v${BuildConfig.VERSION_NAME}", Modifier.weight(1f).padding(start = 10.dp), color = Muted)
+                ThemeToggle()
             }
         }
-
         item {
-            Card(
-                colors = CardDefaults.cardColors(containerColor = Panel),
-                shape = RoundedCornerShape(20.dp),
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Column(
-                    modifier = Modifier.padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Text("玩家标签", fontWeight = FontWeight.Bold)
-                    OutlinedTextField(
-                        value = tag,
-                        onValueChange = { tag = it.uppercase().take(16) },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                        placeholder = { Text("例如 UY0JLG9L0") },
-                        isError = error != null,
-                        keyboardOptions = KeyboardOptions(
-                            capitalization = KeyboardCapitalization.Characters,
-                            keyboardType = KeyboardType.Ascii,
-                        ),
-                    )
-                    if (error != null) {
-                        Text(
-                            text = error,
-                            color = MaterialTheme.colorScheme.error,
-                            fontSize = 13.sp,
-                        )
-                    }
-                    Button(
-                        onClick = { onQuery(tag) },
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = Forest),
-                    ) {
-                        Text("查询玩家")
-                    }
+                OutlinedTextField(
+                    value = tag,
+                    onValueChange = { tag = it.uppercase().take(16) },
+                    modifier = Modifier.weight(1f),
+                    singleLine = true,
+                    label = { Text("玩家标签") },
+                    placeholder = { Text("例如 #UY0JLG9L0") },
+                    shape = RoundedCornerShape(14.dp),
+                    isError = error != null,
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Characters,
+                        keyboardType = KeyboardType.Ascii,
+                    ),
+                )
+                Button(onClick = { onQuery(tag) }, modifier = Modifier.height(50.dp)) {
+                    Text("查询")
                 }
             }
+            if (error != null) {
+                Text(error, color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+            }
         }
-
         item {
-            Text(
-                text = "已保存账号",
-                fontWeight = FontWeight.Bold,
-                fontSize = 20.sp,
-            )
+            Text("我的账号", fontWeight = FontWeight.Bold, fontSize = 20.sp)
         }
 
         if (savedAccounts.isEmpty()) {
@@ -209,29 +168,26 @@ private fun InputScreen(
                     colors = CardDefaults.cardColors(containerColor = Panel),
                     shape = RoundedCornerShape(16.dp),
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 14.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            Text(
-                                text = account.name,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 17.sp,
-                            )
-                            Text(
-                                text = "${account.tag} · 更新于 ${formatSavedTime(account.queriedAtMillis)}",
-                                color = Muted,
-                                fontSize = 12.sp,
-                            )
+                    Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(account.name, fontWeight = FontWeight.Bold, fontSize = 19.sp)
+                                Text(account.tag, color = Muted, fontSize = 13.sp)
+                            }
+                            Icon(Icons.Outlined.ChevronRight, "查看账号", tint = Forest)
                         }
-                        Text("查看", color = Forest, fontWeight = FontWeight.Bold)
+                        HorizontalDivider()
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Column {
+                                Text("已满级", color = Muted, fontSize = 12.sp)
+                                Text("${account.maxLevelCount} / ${account.cardCount}", color = Forest, fontWeight = FontWeight.Bold)
+                            }
+                            Column(horizontalAlignment = Alignment.End) {
+                                Text("到满级所需金币", color = Muted, fontSize = 12.sp)
+                                Text(formatNumber(account.goldToMax), color = MaterialTheme.colorScheme.tertiary, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Text("更新于 ${formatSavedTime(account.queriedAtMillis)}", color = Muted, fontSize = 12.sp)
                     }
                 }
             }
@@ -381,7 +337,7 @@ private fun ErrorScreen(
     }
 }
 
-private fun formatSavedTime(epochMillis: Long): String =
+internal fun formatSavedTime(epochMillis: Long): String =
     Instant.ofEpochMilli(epochMillis)
         .atZone(ZoneId.systemDefault())
         .format(DateTimeFormatter.ofPattern("MM-dd HH:mm"))

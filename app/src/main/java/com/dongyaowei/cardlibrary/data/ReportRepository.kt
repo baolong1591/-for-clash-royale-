@@ -19,6 +19,9 @@ data class SavedAccount(
     val tag: String,
     val name: String,
     val queriedAtMillis: Long,
+    val maxLevelCount: Int,
+    val cardCount: Int,
+    val goldToMax: Int,
     val wildcards: WildcardCounts = WildcardCounts(),
 )
 
@@ -129,6 +132,9 @@ class ReportRepository @Inject constructor(
                         tag = row.playerTag,
                         name = report.profile.name.ifBlank { row.playerName },
                         queriedAtMillis = row.queriedAtMillis,
+                        maxLevelCount = report.maxLevelCount,
+                        cardCount = report.cards.size,
+                        goldToMax = report.cards.sumOf { it.maxGold },
                         wildcards = WildcardCounts(
                             common = row.commonWildcards,
                             rare = row.rareWildcards,
