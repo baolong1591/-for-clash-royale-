@@ -22,6 +22,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.dongyaowei.cardlibrary.domain.PlayerReportCalculator
 import com.dongyaowei.cardlibrary.domain.UpgradePlan
+import com.dongyaowei.cardlibrary.domain.stableId
 import com.dongyaowei.cardlibrary.domain.UpgradePlanner
 import com.dongyaowei.cardlibrary.domain.WildcardDeductionResult
 import com.dongyaowei.cardlibrary.domain.progressLabel
@@ -36,12 +37,9 @@ private enum class Strategy(val label: String) {
     COUNT("满级数量优先"), TARGETS("指定卡牌优先"), DECK("常用卡组优先"),
 }
 
-private enum class Picker { TARGETS, DECK, MANUAL }
+internal enum class Picker { TARGETS, DECK, MANUAL }
 
-private fun Context.plannerPreferences() = getSharedPreferences("upgrade_plan", Context.MODE_PRIVATE)
-
-private val ReportCard.planId: String
-    get() = href.trimEnd('/').removeSuffix("-ev1").removeSuffix("-hero")
+internal fun Context.plannerPreferences() = getSharedPreferences("upgrade_plan", Context.MODE_PRIVATE)
 
 @Composable
 internal fun PlannerEntry(tag: String, onClick: () -> Unit) {
@@ -86,7 +84,7 @@ internal fun UpgradeScreen(
         Strategy.DECK -> deck
     }
     val cards = report.cards
-    val priority = remember(cards, selected) { cards.filter { it.planId in selected }.map { it.href }.toSet() }
+    val priority = remember(cards, selected) { cards.filter { it.stableId in selected }.map { it.href }.toSet() }
     val plan by produceState<UpgradePlan?>(
         initialValue = null,
         key1 = cards,
@@ -213,7 +211,7 @@ internal fun UpgradeScreen(
             if (mode == Picker.MANUAL) {
                 allocationCard = card
             } else {
-                val update = if (card.planId in picked) picked - card.planId else picked + card.planId
+                val update = if (card.stableId in picked) picked - card.stableId else picked + card.stableId
                 if (mode == Picker.DECK) {
                     deck = update
                     prefs.edit().putStringSet("$tag.deck", update).apply()
@@ -277,7 +275,7 @@ private fun PlannerCardRow(card: ReportCard, detail: String, trailing: @Composab
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun UpgradePicker(
+internal fun UpgradePicker(
     mode: Picker,
     cards: List<ReportCard>,
     picked: Set<String>,
@@ -320,7 +318,7 @@ private fun UpgradePicker(
             LazyColumn(Modifier.weight(1f)) {
                 if (visible.isEmpty()) item { Text("没有符合条件的卡牌", Modifier.padding(16.dp), color = Muted) }
                 items(visible, key = { it.href }) { card ->
-                    val checked = card.planId in picked
+                    val checked = card.stableId in picked
                     val enabled = mode != Picker.DECK || checked || picked.size < 8
                     Surface(onClick = { onCard(card) }, enabled = enabled, color = Panel) {
                         PlannerCardRow(card, "${card.rarity.displayName} · Lv.${card.level} · 还缺 ${formatNumber(card.missingToMax)} 张") {

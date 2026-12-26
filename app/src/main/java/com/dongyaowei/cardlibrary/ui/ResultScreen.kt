@@ -38,6 +38,7 @@ fun ResultScreen(
     onUpdate: () -> Unit,
     onSaveWildcards: (WildcardCounts) -> Unit,
 ) {
+    var decks by rememberSaveable { mutableStateOf(false) }
     var trends by rememberSaveable { mutableStateOf(false) }
     var planning by rememberSaveable { mutableStateOf(false) }
     BackHandler(onBack = onBack)
@@ -60,6 +61,10 @@ fun ResultScreen(
     }
     val deduction = remember(report, wildcards) { WildcardDeductionCalculator.calculate(report, wildcards) }
     val gold = remember(report) { GoldSummaryCalculator.calculate(report.cards) }
+    if (decks) {
+        DeckScreen(localized, wildcards) { decks = false }
+        return
+    }
     if (trends) {
         GrowthScreen(report, history) { trends = false }
         return
@@ -94,6 +99,8 @@ fun ResultScreen(
             Surface(Modifier.padding(horizontal = 16.dp), shape = RoundedCornerShape(16.dp), color = Panel) {
                 Column {
                     FeatureLink("成长趋势", "统计与预测") { trends = true }
+                    HorizontalDivider(Modifier.padding(horizontal = 16.dp))
+                    FeatureLink("我的卡组", "养成计算器") { decks = true }
                     HorizontalDivider(Modifier.padding(horizontal = 16.dp))
                     PlannerEntry(report.profile.tag) { planning = true }
                     HorizontalDivider(Modifier.padding(horizontal = 16.dp))
