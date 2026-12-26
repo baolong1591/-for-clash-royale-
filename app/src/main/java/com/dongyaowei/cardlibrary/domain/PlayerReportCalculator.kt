@@ -36,24 +36,31 @@ object PlayerReportCalculator {
     fun progress(rarity: Rarity, missingToMax: Int): Double =
         ((rarity.maxTotal - missingToMax).toDouble() / rarity.maxTotal) * 100.0
 
+    fun collectionSize(cards: List<ReportCard>): Int =
+        cards.sumOf { it.totalCollected + it.missingToMax }
+
+    fun percentage(total: Int, missing: Int): Double =
+        if (total <= 0) 0.0 else (100.0 * (total - missing) / total).coerceIn(0.0, 100.0)
+
     fun build(
         profile: PlayerProfile,
         cards: List<ReportCard>,
         queriedAtMillis: Long,
     ): PlayerReport {
         val summaries = Rarity.entries.map { rarity ->
-            val missing = cards.filter { it.rarity == rarity }.sumOf { it.missingToMax }
-            RaritySummary(rarity, missing, progress(rarity, missing))
+            val group = cards.filter { it.rarity == rarity }
+            val missing = group.sumOf { it.missingToMax }
+            RaritySummary(rarity, missing, percentage(collectionSize(group), missing))
         }
         val totalMissing = summaries.sumOf { it.missingToMax }
-        val maxTotal = Rarity.entries.sumOf { it.maxTotal }
+        val maxTotal = collectionSize(cards)
         return PlayerReport(
             profile = profile,
             cards = cards,
             raritySummaries = summaries,
             totalMissing = totalMissing,
             maxLevelCount = cards.count { it.level >= 16 },
-            overallProgress = ((maxTotal - totalMissing).toDouble() / maxTotal) * 100.0,
+            overallProgress = percentage(maxTotal, totalMissing),
             queriedAtMillis = queriedAtMillis,
         )
     }

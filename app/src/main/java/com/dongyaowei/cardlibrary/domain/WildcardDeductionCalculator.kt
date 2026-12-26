@@ -16,6 +16,7 @@ data class WildcardDeductionResult(
     val summaries: List<DeductedRaritySummary>,
     val totalMissingAfterDeduction: Int,
     val overallProgressAfterDeduction: Double,
+    val collectionSize: Int,
 )
 
 object WildcardDeductionCalculator {
@@ -23,6 +24,7 @@ object WildcardDeductionCalculator {
         report: PlayerReport,
         wildcards: WildcardCounts,
     ): WildcardDeductionResult {
+        val totals = report.cards.groupBy { it.rarity }.mapValues { PlayerReportCalculator.collectionSize(it.value) }
         val summaries = Rarity.entries.map { rarity ->
             val originalMissing = report.raritySummaries
                 .first { it.rarity == rarity }
@@ -35,16 +37,17 @@ object WildcardDeductionCalculator {
                 wildcardCount = wildcardCount,
                 missingAfterDeduction = missingAfter,
                 progressAfterDeduction =
-                    ((rarity.maxTotal - missingAfter).toDouble() / rarity.maxTotal) * 100.0,
+                    PlayerReportCalculator.percentage(totals[rarity] ?: rarity.maxTotal, missingAfter),
             )
         }
         val totalMissing = summaries.sumOf { it.missingAfterDeduction }
-        val maxTotal = Rarity.entries.sumOf { it.maxTotal }
+        val maxTotal = if (totals.isEmpty()) Rarity.entries.sumOf { it.maxTotal } else totals.values.sum()
         return WildcardDeductionResult(
             summaries = summaries,
             totalMissingAfterDeduction = totalMissing,
             overallProgressAfterDeduction =
-                ((maxTotal - totalMissing).toDouble() / maxTotal) * 100.0,
+                PlayerReportCalculator.percentage(maxTotal, totalMissing),
+            collectionSize = maxTotal,
         )
     }
 }

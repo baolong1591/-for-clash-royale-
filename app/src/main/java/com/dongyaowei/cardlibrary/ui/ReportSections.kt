@@ -221,9 +221,6 @@ internal fun ReportNotes(report: PlayerReport) {
     }
 }
 
-internal fun Double.formatOne(): String =
-    "%.1f".format(Locale.US, this)
-
 internal fun formatNumber(value: Int): String =
     NumberFormat.getIntegerInstance(Locale.US).format(value)
 

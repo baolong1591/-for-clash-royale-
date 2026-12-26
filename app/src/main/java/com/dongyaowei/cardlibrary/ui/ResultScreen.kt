@@ -37,6 +37,7 @@ fun ResultScreen(
     onUpdate: () -> Unit,
     onSaveWildcards: (WildcardCounts) -> Unit,
 ) {
+    var planning by rememberSaveable { mutableStateOf(false) }
     BackHandler(onBack = onBack)
     val display = LocalDisplay.current
     val grid = display.grid
@@ -57,6 +58,10 @@ fun ResultScreen(
     }
     val deduction = remember(report, wildcards) { WildcardDeductionCalculator.calculate(report, wildcards) }
     val gold = remember(report) { GoldSummaryCalculator.calculate(report.cards) }
+    if (planning) {
+        UpgradeScreen(localized, wildcards, deduction, onSaveWildcards) { planning = false }
+        return
+    }
     val groups = remember(localized, filter, query) {
         filter.applyTo(localized.cards, query).groupBy { it.rarity }
     }
@@ -82,6 +87,8 @@ fun ResultScreen(
         item("sections") {
             Surface(Modifier.padding(horizontal = 16.dp), shape = RoundedCornerShape(16.dp), color = Panel) {
                 Column {
+                    PlannerEntry(report.profile.tag) { planning = true }
+                    HorizontalDivider(Modifier.padding(horizontal = 16.dp))
                     SectionToggle("魔法外卡", "已抵扣 ${formatNumber(report.totalMissing - deduction.totalMissingAfterDeduction)} 张", editWildcards) {
                         editWildcards = !editWildcards
                     }
@@ -206,10 +213,10 @@ private fun ReportHeader(
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("收藏进度 · 外卡抵扣后", Modifier.weight(1f), color = Color.White, fontSize = 14.sp)
-            Text("${progress.formatOne()}%", color = Lime, fontWeight = FontWeight.Black, fontSize = 24.sp)
+            Text(progressLabel(progress, deduction.totalMissingAfterDeduction), color = Lime, fontWeight = FontWeight.Black, fontSize = 24.sp)
         }
         LinearProgressIndicator(
-            progress = { (progress / 100).toFloat().coerceIn(0f, 1f) },
+            progress = { progressBarValue(progress, deduction.totalMissingAfterDeduction) },
             modifier = Modifier.fillMaxWidth().height(7.dp),
             color = Lime,
             trackColor = Color.White.copy(alpha = .18f),
@@ -270,11 +277,11 @@ private fun RarityHeader(
                 Box(Modifier.size(10.dp).background(color, RoundedCornerShape(5.dp)))
                 Text(summary.rarity.displayName, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                 Text(count, Modifier.weight(1f), color = Muted, fontSize = 12.sp)
-                Text("${summary.progressAfterDeduction.formatOne()}%", fontWeight = FontWeight.Bold, color = Forest)
+                Text(progressLabel(summary.progressAfterDeduction, summary.missingAfterDeduction), fontWeight = FontWeight.Bold, color = Forest)
                 ExpandArrow(open)
             }
             LinearProgressIndicator(
-                progress = { (summary.progressAfterDeduction / 100).toFloat().coerceIn(0f, 1f) },
+                progress = { progressBarValue(summary.progressAfterDeduction, summary.missingAfterDeduction) },
                 modifier = Modifier.fillMaxWidth(),
                 color = color,
                 trackColor = MaterialTheme.colorScheme.outlineVariant,

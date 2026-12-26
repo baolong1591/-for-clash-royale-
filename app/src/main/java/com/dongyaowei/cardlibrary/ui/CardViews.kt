@@ -25,7 +25,7 @@ import androidx.compose.ui.unit.sp
 import com.dongyaowei.cardlibrary.model.ReportCard
 
 @Composable
-private fun CardImage(card: ReportCard, modifier: Modifier) {
+internal fun CardImage(card: ReportCard, modifier: Modifier) {
     val context = LocalContext.current
     val id = remember(card.href) {
         val slug = card.href.substringBefore('?').trimEnd('/').substringAfterLast('/')
@@ -41,7 +41,7 @@ private fun CardImage(card: ReportCard, modifier: Modifier) {
     }
 }
 
-private val ReportCard.title get() = name.substringAfter('（').removeSuffix("）")
+internal val ReportCard.title get() = name.substringAfter('（').removeSuffix("）")
 
 @Composable
 private fun CardState(card: ReportCard) {
