@@ -8,6 +8,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
+import androidx.room.Transaction
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
@@ -25,6 +26,9 @@ data class ReportCacheEntity(
     @ColumnInfo(defaultValue = "0") val championWildcards: Int = 0,
 )
 
+@Entity(tableName = "report_history", primaryKeys = ["playerTag", "queriedAtMillis"])
+data class HistoricalReport(val playerTag: String, val queriedAtMillis: Long, val payload: String)
+
 @Dao
 interface ReportCacheDao {
     @Query("SELECT * FROM report_cache ORDER BY queriedAtMillis DESC")
@@ -32,6 +36,19 @@ interface ReportCacheDao {
 
     @Query("SELECT * FROM report_cache WHERE playerTag = :tag LIMIT 1")
     suspend fun getByTag(tag: String): ReportCacheEntity?
+
+    @Query("SELECT payload FROM report_history WHERE playerTag = :tag AND queriedAtMillis < :before ORDER BY queriedAtMillis")
+    suspend fun history(tag: String, before: Long): List<String>
+
+    @Query("""INSERT OR IGNORE INTO report_history(playerTag, queriedAtMillis, payload)
+        SELECT playerTag, queriedAtMillis, payload FROM report_cache WHERE playerTag = :tag""")
+    suspend fun archive(tag: String)
+
+    @Transaction
+    suspend fun replaceReport(entity: ReportCacheEntity) {
+        archive(entity.playerTag)
+        upsert(entity)
+    }
 
     @Upsert
     suspend fun upsert(entity: ReportCacheEntity)
@@ -100,9 +117,17 @@ val MIGRATION_2_3 = object : Migration(2, 3) {
     }
 }
 
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""CREATE TABLE report_history (
+            playerTag TEXT NOT NULL, queriedAtMillis INTEGER NOT NULL,
+            payload TEXT NOT NULL, PRIMARY KEY(playerTag, queriedAtMillis))""")
+    }
+}
+
 @Database(
-    entities = [ReportCacheEntity::class],
-    version = 3,
+    entities = [ReportCacheEntity::class, HistoricalReport::class],
+    version = 4,
     exportSchema = false,
 )
 abstract class ReportDatabase : RoomDatabase() {

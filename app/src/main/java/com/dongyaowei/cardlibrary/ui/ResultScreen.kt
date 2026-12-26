@@ -30,6 +30,7 @@ import com.dongyaowei.cardlibrary.model.*
 
 @Composable
 fun ResultScreen(
+    history: suspend (PlayerReport) -> List<PlayerReport>,
     report: PlayerReport,
     isCached: Boolean,
     wildcards: WildcardCounts,
@@ -37,6 +38,7 @@ fun ResultScreen(
     onUpdate: () -> Unit,
     onSaveWildcards: (WildcardCounts) -> Unit,
 ) {
+    var trends by rememberSaveable { mutableStateOf(false) }
     var planning by rememberSaveable { mutableStateOf(false) }
     BackHandler(onBack = onBack)
     val display = LocalDisplay.current
@@ -58,6 +60,10 @@ fun ResultScreen(
     }
     val deduction = remember(report, wildcards) { WildcardDeductionCalculator.calculate(report, wildcards) }
     val gold = remember(report) { GoldSummaryCalculator.calculate(report.cards) }
+    if (trends) {
+        GrowthScreen(report, history) { trends = false }
+        return
+    }
     if (planning) {
         UpgradeScreen(localized, wildcards, deduction, onSaveWildcards) { planning = false }
         return
@@ -87,6 +93,8 @@ fun ResultScreen(
         item("sections") {
             Surface(Modifier.padding(horizontal = 16.dp), shape = RoundedCornerShape(16.dp), color = Panel) {
                 Column {
+                    FeatureLink("成长趋势", "统计与预测") { trends = true }
+                    HorizontalDivider(Modifier.padding(horizontal = 16.dp))
                     PlannerEntry(report.profile.tag) { planning = true }
                     HorizontalDivider(Modifier.padding(horizontal = 16.dp))
                     SectionToggle("魔法外卡", "已抵扣 ${formatNumber(report.totalMissing - deduction.totalMissingAfterDeduction)} 张", editWildcards) {

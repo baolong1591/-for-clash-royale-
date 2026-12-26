@@ -77,6 +77,7 @@ fun CardLibraryApp(viewModel: AppViewModel = hiltViewModel()) {
         )
 
         is AppUiState.Result -> ResultScreen(
+            history = viewModel::history,
             report = current.report,
             isCached = current.isCached,
             wildcards = current.wildcards,

@@ -54,6 +54,8 @@ class AppViewModel @Inject constructor(
         )
     private var fallbackReport: PlayerReport? = null
 
+    suspend fun history(report: PlayerReport) = repository.history(report)
+
     fun query(rawTag: String) {
         fallbackReport = null
         CardTag.validate(rawTag)

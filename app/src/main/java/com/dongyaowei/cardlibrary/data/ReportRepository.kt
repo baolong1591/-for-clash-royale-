@@ -108,7 +108,7 @@ class ReportRepository @Inject constructor(
 
     private suspend fun save(report: PlayerReport) {
         val existing = dao.getByTag(report.profile.tag)
-        dao.upsert(
+        dao.replaceReport(
             ReportCacheEntity(
                 playerTag = report.profile.tag,
                 playerName = report.profile.name,
@@ -146,6 +146,12 @@ class ReportRepository @Inject constructor(
                 }.getOrNull()
             }
         }
+
+    suspend fun history(report: PlayerReport) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+        dao.history(report.profile.tag, report.queriedAtMillis).map { payload ->
+            json.decodeFromString(PlayerReport.serializer(), payload)
+        } + report
+    }
 
     suspend fun getReport(tag: String): PlayerReport? {
         val row = dao.getByTag(tag) ?: return null
